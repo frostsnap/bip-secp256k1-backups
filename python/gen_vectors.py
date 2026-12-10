@@ -10,6 +10,7 @@ from typing import Any
 
 from secp256k1_backups import wallet
 from secp256k1_backups.backup import (
+    MAX_INDEX,
     WORDLIST,
     DecodeError,
     backup_share,
@@ -187,12 +188,24 @@ def decode_error_case(backup: str, comment: str) -> dict[str, Any]:
     }
 
 
+def messy(backup: str) -> str:
+    """Rewrite a backup with leading zeros, mixed case and extra whitespace."""
+    tokens = backup.split()
+    separators = [" ", "\t", "\n", "  ", "\r\n"]
+    out = "\n\t#00" + tokens[0][1:]
+    for k, token in enumerate(tokens[1:]):
+        out += separators[k % len(separators)]
+        out += token.capitalize() if k % 2 else token.lower()
+    return out + " \n"
+
+
 def decode_vectors() -> dict[str, Any]:
     backups, F = generate_shares(KEY_2_OF_3, 3)
     share_1 = encode(backups[0])
     words = share_1.split()
-    y = evaluate(KEY_2_OF_3, 0xFFFFFFFF)
-    largest_index = encode(backup_share(0xFFFFFFFF, y, F))
+    assert words[3][0] == "S"
+    y = evaluate(KEY_2_OF_3, MAX_INDEX)
+    largest_index = encode(backup_share(MAX_INDEX, y, F))
     return {
         "description": [
             "Decoding backups from their textual format.",
@@ -203,6 +216,7 @@ def decode_vectors() -> dict[str, Any]:
             "",
             "For each error test case:",
             "  decode(backup) fails, and error names the check that failed:",
+            "    format: the first part is not # followed by ASCII digits.",
             "    index_range: the index does not fit in 32 bits.",
             "    word_count: there are not 25 words.",
             "    unknown_word: a word is not in the BIP39 wordlist.",
@@ -211,6 +225,11 @@ def decode_vectors() -> dict[str, Any]:
         ],
         "validTestCases": [
             decode_case(share_1.lower(), "2-of-3 share #1 in lowercase"),
+            decode_case(
+                messy(share_1),
+                "2-of-3 share #1 with leading zeros, mixed case, tabs, newlines, "
+                "repeated spaces and whitespace at either end",
+            ),
             decode_case(largest_index, "2-of-3 share at the largest index, 2^32 - 1"),
         ],
         "errorTestCases": [
@@ -226,8 +245,23 @@ def decode_vectors() -> dict[str, Any]:
                 "a word that is not in the wordlist",
             ),
             decode_error_case(
+                " ".join(words[:3] + ["\u017f" + words[3][1:]] + words[4:]),
+                "a word with a long s (U+017F), which uppercases to S but is not ASCII",
+            ),
+            decode_error_case(
+                " ".join(words[:2]) + "\u00a0" + " ".join(words[2:]),
+                "two words joined by a no-break space (U+00A0), which is not a "
+                "separator",
+            ),
+            decode_error_case(
+                " ".join(words[:2]) + "\f" + " ".join(words[2:]),
+                "two words joined by a form feed, which is not a separator",
+            ),
+            decode_error_case(
                 " ".join(["#4294967296"] + words[1:]), "the index is 2^32"
             ),
+            decode_error_case(" ".join(["1"] + words[1:]), "the # is missing"),
+            decode_error_case(" ".join(["#+1"] + words[1:]), "the index has a sign"),
         ],
     }
 
