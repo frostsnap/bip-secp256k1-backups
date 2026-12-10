@@ -8,6 +8,7 @@
         "",
         "For each error test case:",
         "  decode(backup) fails, and error names the check that failed:",
+        "    format: the first part is not # followed by ASCII digits.",
         "    index_range: the index does not fit in 32 bits.",
         "    word_count: there are not 25 words.",
         "    unknown_word: a word is not in the BIP39 wordlist.",
@@ -18,6 +19,14 @@
         {
             "comment": "2-of-3 share #1 in lowercase",
             "backup": "#1 mutual jeans snap sting bless journey moral bread room limit dose gravity sort deliver outdoor ripple donkey blouse play cart century maximum make local mobile",
+            "index": 1,
+            "scalar": "922ef7356af17af0e3e8dbbbf03d06330cf874274dd24123069911825712e1a4",
+            "polyChecksum": 26,
+            "canonical": "#1 MUTUAL JEANS SNAP STING BLESS JOURNEY MORAL BREAD ROOM LIMIT DOSE GRAVITY SORT DELIVER OUTDOOR RIPPLE DONKEY BLOUSE PLAY CART CENTURY MAXIMUM MAKE LOCAL MOBILE"
+        },
+        {
+            "comment": "2-of-3 share #1 with leading zeros, mixed case, tabs, newlines, repeated spaces and whitespace at either end",
+            "backup": "\n\t#001 mutual\tJeans\nsnap  Sting\r\nbless Journey\tmoral\nBread  room\r\nLimit dose\tGravity\nsort  Deliver\r\noutdoor Ripple\tdonkey\nBlouse  play\r\nCart century\tMaximum\nmake  Local\r\nmobile \n",
             "index": 1,
             "scalar": "922ef7356af17af0e3e8dbbbf03d06330cf874274dd24123069911825712e1a4",
             "polyChecksum": 26,
@@ -59,9 +68,34 @@
             "error": "unknown_word"
         },
         {
+            "comment": "a word with a long s (U+017F), which uppercases to S but is not ASCII",
+            "backup": "#1 MUTUAL JEANS \u017fNAP STING BLESS JOURNEY MORAL BREAD ROOM LIMIT DOSE GRAVITY SORT DELIVER OUTDOOR RIPPLE DONKEY BLOUSE PLAY CART CENTURY MAXIMUM MAKE LOCAL MOBILE",
+            "error": "unknown_word"
+        },
+        {
+            "comment": "two words joined by a no-break space (U+00A0), which is not a separator",
+            "backup": "#1 MUTUAL\u00a0JEANS SNAP STING BLESS JOURNEY MORAL BREAD ROOM LIMIT DOSE GRAVITY SORT DELIVER OUTDOOR RIPPLE DONKEY BLOUSE PLAY CART CENTURY MAXIMUM MAKE LOCAL MOBILE",
+            "error": "word_count"
+        },
+        {
+            "comment": "two words joined by a form feed, which is not a separator",
+            "backup": "#1 MUTUAL\fJEANS SNAP STING BLESS JOURNEY MORAL BREAD ROOM LIMIT DOSE GRAVITY SORT DELIVER OUTDOOR RIPPLE DONKEY BLOUSE PLAY CART CENTURY MAXIMUM MAKE LOCAL MOBILE",
+            "error": "word_count"
+        },
+        {
             "comment": "the index is 2^32",
             "backup": "#4294967296 MUTUAL JEANS SNAP STING BLESS JOURNEY MORAL BREAD ROOM LIMIT DOSE GRAVITY SORT DELIVER OUTDOOR RIPPLE DONKEY BLOUSE PLAY CART CENTURY MAXIMUM MAKE LOCAL MOBILE",
             "error": "index_range"
+        },
+        {
+            "comment": "the # is missing",
+            "backup": "1 MUTUAL JEANS SNAP STING BLESS JOURNEY MORAL BREAD ROOM LIMIT DOSE GRAVITY SORT DELIVER OUTDOOR RIPPLE DONKEY BLOUSE PLAY CART CENTURY MAXIMUM MAKE LOCAL MOBILE",
+            "error": "format"
+        },
+        {
+            "comment": "the index has a sign",
+            "backup": "#+1 MUTUAL JEANS SNAP STING BLESS JOURNEY MORAL BREAD ROOM LIMIT DOSE GRAVITY SORT DELIVER OUTDOOR RIPPLE DONKEY BLOUSE PLAY CART CENTURY MAXIMUM MAKE LOCAL MOBILE",
+            "error": "format"
         }
     ]
 }

@@ -16,6 +16,7 @@ from .polynomial import evaluate, grind, polynomial_commitment
 
 WORDLIST = (Path(__file__).parent / "bip39_english.txt").read_text().split()
 NUM_WORDS = 25
+MAX_INDEX = 0xFFFFFFFF
 
 
 @dataclass(frozen=True)
@@ -70,23 +71,30 @@ def decode(backup: str) -> Backup:
     Raise DecodeError, checking in turn the format, the index, the number of
     words, each word, the scalar and the words checksum.
     """
-    parts = backup.split()
-    if not parts or re.fullmatch("#[0-9]+", parts[0]) is None:
+    # Only space, tab, CR and LF separate parts; str.split() would also split
+    # on form feed and Unicode spaces.
+    parts = re.split("[ \t\r\n]+", backup.strip(" \t\r\n"))
+    if re.fullmatch("#[0-9]+", parts[0]) is None:
         raise DecodeError("format", "Invalid format. Expected: #<index> <25 words>")
-    index = int(parts[0][1:])
-    if index > 0xFFFFFFFF:
+    # Any number of leading zeros is allowed, but int() refuses more than 4300
+    # digits, so strip them and bound the length first.
+    digits = parts[0][1:].lstrip("0") or "0"
+    index = int(digits) if len(digits) <= len(str(MAX_INDEX)) else MAX_INDEX + 1
+    if index > MAX_INDEX:
         raise DecodeError("index_range", "Share index must fit in 32 bits")
-    words = [word.lower() for word in parts[1:]]
+    words = parts[1:]
     if len(words) != NUM_WORDS:
         raise DecodeError("word_count", f"Expected {NUM_WORDS} words, got {len(words)}")
     bits = 0
     for position, word in enumerate(words, 1):
-        if word not in WORDLIST:
+        # Unicode lowercasing maps some non-ASCII letters onto ASCII ones (the
+        # Kelvin sign to k), so those must be rejected before folding case.
+        if not word.isascii() or word.lower() not in WORDLIST:
             raise DecodeError(
                 "unknown_word",
                 f"Word #{position} '{word.upper()}' not in BIP39 wordlist",
             )
-        bits = (bits << 11) | WORDLIST.index(word)
+        bits = (bits << 11) | WORDLIST.index(word.lower())
     scalar, poly_checksum, checksum = bits >> 19, (bits >> 11) & 0xFF, bits & 0x7FF
     if scalar >= Scalar.SIZE:
         raise DecodeError(
@@ -127,7 +135,7 @@ def generate_shares(f: list[Scalar], n: int) -> tuple[list[Backup], list[GE]]:
     with threshold 1 is backed up as n copies of #0. Return the backups and
     the public polynomial F.
     """
-    if not 1 <= len(f) <= n <= 0xFFFFFFFF:
+    if not 1 <= len(f) <= n <= MAX_INDEX:
         raise ValueError("Need 1 <= t <= n < 2^32")
     f, F, _ = grind(f)
     if len(f) == 1:

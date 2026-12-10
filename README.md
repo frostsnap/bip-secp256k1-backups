@@ -133,10 +133,13 @@ words:
   It MUST fit in an unsigned 32-bit integer. Key generation SHOULD number
   shares sequentially from `1` (`1`, `2`, `3`, …), so that indices stay short
   enough to write.
-- Each word is from the [BIP39] English wordlist. A decoder MUST reject a backup
-  that does not have exactly 25 words, or one that contains a word not in the
-  wordlist. Words are case-insensitive on input. Canonical output is UPPERCASE,
-  with the index and the 25 words separated by single ASCII spaces.
+- Each word is from the [BIP39] English wordlist.
+- Canonical output is UPPERCASE, with the index in decimal without leading
+  zeros, and the index and the 25 words separated by single ASCII spaces.
+- A decoder splits its input at runs of spaces, tabs, carriage returns and
+  line feeds, ignoring any at either end. It MUST reject the input unless the
+  first part is `#` and the index in ASCII digits, followed by exactly 25 words
+  of the wordlist in ASCII letters of either case.
 
 Example: a `#0` backup of the secret `0x0101…01`, a `1`-of-`1` key (the first
 entry under [Test vectors](#test-vectors)). The 25 words carry the scalar and
