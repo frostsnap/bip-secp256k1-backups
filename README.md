@@ -322,10 +322,13 @@ polynomial `g(x) = k_1·x + … + k_(t-1)·x^(t-1)` is public, and each share
 ### Verifying backups together
 
 For threshold `t ≥ 2`, a set of share backups is checked against the public
-polynomial without assembling the secret. A `#0` backup is not a share and is
-left out. It lies on every public polynomial of its key, since `F(0) = s·G`,
-and is recovered on its own (see [Reconstruction](#reconstruction)). Write each
-backup as `(x_i, y_i)`, its index and its scalar:
+polynomial without assembling the secret. A `#0` backup is not a share: it
+holds the entire secret and is recovered on its own (see
+[Reconstruction](#reconstruction)). It still lies on the public polynomial,
+since `F(0) = s·G`, so an implementation MAY check it together with the shares
+as the point `(0, s·G)`. Step 4 then verifies its polynomial checksum against
+its own key `s·G` rather than `F`. Write each backup as `(x_i, y_i)`, its index
+and its scalar:
 
 1. Interpolate `F` from the public images `y_i·G` of any `t` of the backups.
    If its last coefficient `A_(t-1)` is the point at infinity, the backups lie
